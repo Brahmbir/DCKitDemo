@@ -59,7 +59,6 @@ func _reg(cmd: String, fn: Callable, desc := "") -> void:
 
 func _register_commands() -> void:
 	_reg("player.mode", set_mode, "Switch movement mode.")
-	DCKit.set_param("player.mode", 0, "mode", Mode)
 
 	_reg("player.heal", heal, "Restore HP. Defaults to 10.")
 	DCKit.set_param("player.heal", 0, "amount", [5, 10, 25])
@@ -72,21 +71,24 @@ func _register_commands() -> void:
 	DCKit.set_param("player.speed", 0, "factor", [0.5, 1, 2])
 
 	_reg("player.hpbar", set_hp_bar, "Show or hide the HP bar.")
-	DCKit.set_param("player.hpbar", 0, "visible", ["true", "false"])
 
 	# Same Dictionary instance, mutated later by mark/unmark, so suggestions stay current.
 	_reg("player.warp", warp, "Teleport to a marker, 'random', or a Vector3.")
-	DCKit.set_param("player.warp", 0, "target", _targets)
+	DCKit.set_param("player.warp", 0, "target", {"suggest":_targets})
 
 	_reg("player.mark", mark, "Drop a named marker at the player's position.")
-	DCKit.set_param("player.mark", 0, "name")
 
 	_reg("player.unmark", unmark, "Remove a marker.")
 	DCKit.set_param("player.unmark", 0, "name", _marker_names)
 
 	_reg("player.markers", list_markers, "List markers.")
+	_reg("player.dels", delete_markers, "Delete markers.")
 #endregion
 
+func delete_markers(mar:Array[StringName]):
+	for i in mar:
+		unmark(i)
+	pass
 
 #region Command targets
 func set_mode(mode: Mode) -> String:
@@ -113,11 +115,11 @@ func set_speed_scale(factor: float) -> Variant:
 	return factor
 
 
-func set_hp_bar(on: bool) -> Variant:
+func set_hp_bar(bar_visible: bool) -> Variant:
 	if hp_bar == null:
 		return DCResult.fail("No HP bar assigned.")
-	hp_bar.visible = on
-	return "HP bar %s." % ("shown" if on else "hidden")
+	hp_bar.visible = bar_visible
+	return "HP bar %s." % ("shown" if bar_visible else "hidden")
 
 
 func warp(to: Vector3) -> String:

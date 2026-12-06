@@ -2,7 +2,7 @@
 extends Node3D
 
 # F2 is skipped because DckitUiHost already uses it for is_mobile.
-const FKEYS := [KEY_F1, KEY_F2, KEY_F3, KEY_F4]
+const FKEYS := [KEY_F1, KEY_F2, KEY_F3, KEY_F4,KEY_F5, KEY_F6]
 const STEP_FRACTION := 0.1 # of a float setting's min..max range
 
 @export var day_length: float = 60.0 # Seconds for a full day
@@ -11,6 +11,7 @@ var time := 0.0
 
 var day_night_enabled := true
 
+var demo_ref: DemoCommands = null
 var _key_to_setting := { } # keycode -> config key
 
 @onready var directional_light: DirectionalLight3D = $DirectionalLight3D
@@ -20,11 +21,13 @@ var _key_to_setting := { } # keycode -> config key
 func _ready() -> void:
 	DCKit.console_visibility_changed.connect(_on_console_visibility_changed)
 
+	demo_ref = DemoCommands.register_all(DCKit)
+
 	for cmd: DCDefinition in _get_dckit_def():
 		DCKit.register_def(cmd)
 
 	var i := 0
-	for setting in ['is_mobile', 'font_size', 'space_size', 'logger_font_size']:
+	for setting in ['mode', 'edge', 'is_mobile','font_size', 'space_size', 'logger_font_size']:
 		if i >= FKEYS.size():
 			break
 		_key_to_setting[FKEYS[i]] = setting
@@ -87,6 +90,7 @@ func _on_console_visibility_changed(is_open: bool) -> void:
 	pause.process_mode = Node.PROCESS_MODE_DISABLED if is_open else Node.PROCESS_MODE_INHERIT
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if is_open else Input.MOUSE_MODE_CAPTURED
 
+
 func _update_sun() -> void:
 	# Sun height (-1 to 1)
 	var sun_height := directional_light.global_basis.z.y
@@ -122,7 +126,7 @@ func _update_sun() -> void:
 	directional_light.light_energy = lerp(
 		directional_light.light_energy,
 		target_energy if sun_height > -0.1 else 0.08,
-		weight
+		weight,
 	)
 
 
@@ -132,11 +136,25 @@ func _get_dckit_def() -> Array[DCDefinition]:
 		func(ctx: DCContext) -> DCResult:
 			if ctx.args_length() != 1:
 				return DCResult.fail("Usage: setTime <seconds>")
-			var value = (await ctx.arg(0)).value
-			time = value.as_float()
+
+			var result := await ctx.arg(0)
+			if not result.success:
+				return result
+
+			var value: Variant = result.value
+			var seconds: float
+
+			if typeof(value) in [TYPE_INT, TYPE_FLOAT]:
+				seconds = float(value)
+			elif typeof(value) == TYPE_STRING and value.is_valid_float():
+				seconds = float(value)
+			else:
+				return DCResult.fail("setTime: seconds must be a number.")
+
+			time = seconds
 			_update_sun()
 
-			return DCResult.ok("Time set to %.2f seconds." % time),
+			return DCResult.ok(time, "Time set to %.2f seconds." % time),
 		"Sets the current time in the day/night cycle.",
 		[DCDefinition.Param.new("seconds").describe("Time in seconds.")],
 		true,
@@ -148,14 +166,26 @@ func _get_dckit_def() -> Array[DCDefinition]:
 			if ctx.args_length() != 1:
 				return DCResult.fail("Usage: setDayLength <seconds>")
 
-			var value = (await ctx.arg(0)).value
-			var length := value.as_float()
+			var result := await ctx.arg(0)
+			if not result.success:
+				return result
+
+			var value: Variant = result.value
+			var length: float
+
+			if typeof(value) in [TYPE_INT, TYPE_FLOAT]:
+				length = float(value)
+			elif typeof(value) == TYPE_STRING and value.is_valid_float():
+				length = float(value)
+			else:
+				return DCResult.fail("setDayLength: seconds must be a number.")
 
 			if length <= 0.0:
 				return DCResult.fail("Day length must be greater than zero.")
 
 			day_length = length
-			return DCResult.ok("Day length set to %.2f seconds." % day_length),
+
+			return DCResult.ok(day_length, "Day length set to %.2f seconds." % day_length),
 		"Sets the duration of a full day/night cycle.",
 		[DCDefinition.Param.new("seconds").describe("Duration of one full day in seconds.")],
 		true,
@@ -165,8 +195,10 @@ func _get_dckit_def() -> Array[DCDefinition]:
 		"toggleDayNight",
 		func(_ctx: DCContext) -> DCResult:
 			day_night_enabled = not day_night_enabled
+
 			return DCResult.ok(
-				"Day/night cycle %s." % ("enabled" if day_night_enabled else "paused")
+				day_night_enabled,
+				"Day/night cycle %s." % ("enabled" if day_night_enabled else "paused"),
 			),
 		"Pauses or resumes the day/night cycle.",
 		[],
@@ -178,12 +210,25 @@ func _get_dckit_def() -> Array[DCDefinition]:
 		func(_ctx: DCContext) -> DCResult:
 			var progress := fposmod(time, day_length) / day_length
 			var degrees := progress * 360.0
+
+			var message := (
+				"Time: %.2f seconds | Day progress: %.1f%% | "
+				+ "Sun angle: %.1f° | Day length: %.2f seconds"
+			) % [time, progress * 100.0, degrees, day_length]
+
 			return DCResult.ok(
-				"Time: %.2f seconds | Day progress: %.1f%% | Sun angle: %.1f° | Day length: %.2f seconds"
-				% [time, progress * 100.0, degrees, day_length]
+				{
+					"time": time,
+					"progress": progress,
+					"sun_angle": degrees,
+					"day_length": day_length,
+					"enabled": day_night_enabled,
+				},
+				message,
 			),
 		"Displays the current day/night cycle status.",
 		[],
 		true,
 	)
+
 	return [set_time_cmd, set_day_length_cmd, toggle_day_night_cmd, get_time_cmd]

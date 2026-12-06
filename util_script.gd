@@ -205,7 +205,7 @@ func _ready() -> void:
 				return DCResult.fail("Usage: exportAddonZip [version]")
 
 			if ctx.args_length() == 1:
-				var arg := (await ctx.arg(0)).value.as_string()
+				var arg := (await ctx.arg(0)).text()
 
 				var regex := RegEx.new()
 				regex.compile("^\\d+(?:\\.\\d+)*(?:-(?:alpha|beta|rc)(?:\\.\\d+)?)?$")

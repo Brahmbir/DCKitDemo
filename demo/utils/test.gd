@@ -47,22 +47,22 @@ static func register_all(dckit) -> DemoCommands:      # dckit = your autoload / 
 		if m.name.begins_with("t_"):
 			dckit.register("demo." + m.name.trim_prefix("t_"), Callable(d, m.name))
 
-	dckit.set_param("demo.slots", 0, "slots", P.array(P.scalar().enum_of(Slot)).unique().limit(1, 3))
-	dckit.set_param("demo.tags", 0, "tags", P.array(["boss", "fire", "ice"]).unique())
-	dckit.set_param("demo.matrix", 0, "m", P.array(P.array(TYPE_INT),"test"))
-	dckit.set_param("demo.waves", 0, "w", P.array(P.dictionary({ "kind!": ["orc", "elf"], "count": TYPE_INT })))
-	dckit.set_param("demo.stats", 0, "stats", P.dictionary({
+	dckit.set_param_spec("demo.slots", 0, "slots", P.array(P.scalar().enum_of(Slot)).unique().limit(1, 3))
+	dckit.set_param_spec("demo.tags", 0, "tags", P.array(["boss", "fire", "ice"]).unique())
+	dckit.set_param_spec("demo.matrix", 0, "m", P.array(P.array(TYPE_INT)))
+	dckit.set_param_spec("demo.waves", 0, "w", P.array(P.dictionary({ "kind!": ["orc", "elf"], "count": TYPE_INT })))
+	dckit.set_param_spec("demo.stats", 0, "stats", P.dictionary({
 		"hp!": P.scalar().typed(TYPE_INT).limit(1, 100),
 		"mode": P.scalar().enum_of(Mode),
 		"name": ["Ada", "Bob"],
 		"tags": P.array(["boss", "fire"]).unique(),
 		"pos": TYPE_VECTOR2,
 	}))
-	dckit.set_param("demo.open", 0, "d", P.dictionary().open(TYPE_INT))
-	dckit.set_param("demo.level", 0, "n", P.scalar().typed(TYPE_INT, PROPERTY_HINT_RANGE, "0,10"))
-	dckit.set_param("demo.even", 0, "n", P.scalar().validate(func(v): return "" if v % 2 == 0 else "must be even"))
-	dckit.set_param("demo.short", 0, "s", P.scalar().limit(2, 8))
-	dckit.set_param("demo.choice", 0, "s", P.scalar().suggest(["red", "green", "blue"]))
-	dckit.set_param("demo.live", 0, "s", P.scalar().suggest(func(_kind, _position):
+	dckit.set_param_spec("demo.open", 0, "d", P.dictionary().open(TYPE_INT))
+	dckit.set_param_spec("demo.level", 0, "n", P.scalar().typed(TYPE_INT, PROPERTY_HINT_RANGE, "0,10"))
+	dckit.set_param_spec("demo.even", 0, "n", P.scalar().validate(func(v): return "" if v % 2 == 0 else "must be even"))
+	dckit.set_param_spec("demo.short", 0, "s", P.scalar().limit(2, 8))
+	dckit.set_param_spec("demo.choice", 0, "s", P.scalar().suggest(["red", "green", "blue"]))
+	dckit.set_param_spec("demo.live", 0, "s", P.scalar().suggest(func(_kind, _position):
 		return func(prefix, _suffix): return [prefix + "1", { value = prefix + "2", desc = "live" }]))
 	return d

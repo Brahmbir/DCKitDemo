@@ -54,7 +54,7 @@ echo "Type of:"
 type_of Projection()
 type_of $proj
 
-echo "===== Done ====="echo "===== Projection ====="
+echo "===== Done ====="
 
 # Default constructor
 

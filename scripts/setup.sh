@@ -28,12 +28,20 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 \
     || fail "$ROOT is not a git repository." \
             "Run 'git init' or clone the project first."
 
-# 3. Initialise submodules if the project uses any
+# WARN: One limitation is that submodule paths containing spaces won't work with this loop. That's unlikely for addons/dckit
+# 3. Initialise only submodules that are not checked out yet.
+#    Already-initialised ones are left alone, so a tag, commit or branch
+#    you are working on in addons/dckit is never moved.
 if [ -f .gitmodules ]; then
-    echo "Updating submodules..."
-    git submodule update --init --recursive \
-        || fail "Submodule update failed." \
-                "Check your network connection and repository access, then run again."
+    # 'git submodule status' marks uninitialised submodules with a leading '-'
+    UNINIT="$(git submodule status | sed -n 's/^-[0-9a-f]* \([^ ]*\).*/\1/p')"
+
+    for path in $UNINIT; do
+        echo "Initialising submodule: $path"
+        git submodule update --init --recursive -- "$path" \
+            || fail "Failed to initialise submodule $path." \
+                    "Check your network connection and repository access, then run again."
+    done
 fi
 
 # 4. Is DCKit present?

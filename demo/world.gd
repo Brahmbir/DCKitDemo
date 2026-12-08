@@ -2,7 +2,7 @@
 extends Node3D
 
 # F2 is skipped because DckitUiHost already uses it for is_mobile.
-const FKEYS := [KEY_F1, KEY_F2, KEY_F3, KEY_F4,KEY_F5, KEY_F6]
+const FKEYS := [KEY_F1, KEY_F2, KEY_F3, KEY_F4, KEY_F5, KEY_F6]
 const STEP_FRACTION := 0.1 # of a float setting's min..max range
 
 @export var day_length: float = 60.0 # Seconds for a full day
@@ -27,7 +27,7 @@ func _ready() -> void:
 		DCKit.register_def(cmd)
 
 	var i := 0
-	for setting in ['mode', 'edge', 'is_mobile','font_size', 'space_size', 'logger_font_size']:
+	for setting in ['mode', 'edge', 'is_mobile', 'font_size', 'space_size', 'logger_font_size']:
 		if i >= FKEYS.size():
 			break
 		_key_to_setting[FKEYS[i]] = setting

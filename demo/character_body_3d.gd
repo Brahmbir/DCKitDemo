@@ -47,9 +47,11 @@ func _exit_tree() -> void:
 	for cmd in _registered:
 		DCKit.unregister(cmd)
 
+
 func _warp_to_marker(marker_name: String) -> void:
 	if _targets.has(marker_name):
 		warp(_targets[marker_name].call())
+
 
 #region Console commands
 func _reg(cmd: String, fn: Callable, desc := "") -> void:
@@ -59,9 +61,14 @@ func _reg(cmd: String, fn: Callable, desc := "") -> void:
 
 func _register_commands() -> void:
 	_reg("player.mode", set_mode, "Switch movement mode.")
-	
-	_reg("test_rest",func(test):print(test),"ksdajhfxbkdxjszbnfkjln")
-	DCKit.set_param_spec("test_rest", 10,"num",DCDefinition.Param.new("test",TYPE_FLOAT).rest())
+
+	_reg(
+		"test_rest",
+		func(test):
+			print(test),
+		"ksdajhfxbkdxjszbnfkjln",
+	)
+	DCKit.set_param_spec("test_rest", 1, "num", [2, 4, 5, 5]).rest()
 
 	_reg("player.heal", heal, "Restore HP. Defaults to 10.")
 	DCKit.set_param_spec("player.heal", 0, "amount", [5, 10, 25])
@@ -77,7 +84,7 @@ func _register_commands() -> void:
 
 	# Same Dictionary instance, mutated later by mark/unmark, so suggestions stay current.
 	_reg("player.warp", warp, "Teleport to a marker, 'random', or a Vector3.")
-	DCKit.set_param_spec("player.warp", 0, "target", {"suggest":_targets})
+	DCKit.set_param_spec("player.warp", 0, "target", { "suggest": _targets })
 
 	_reg("player.mark", mark, "Drop a named marker at the player's position.")
 
@@ -88,10 +95,12 @@ func _register_commands() -> void:
 	_reg("player.dels", delete_markers, "Delete markers.")
 #endregion
 
-func delete_markers(mar:Array[StringName]):
+
+func delete_markers(mar: Array[StringName]):
 	for i in mar:
 		unmark(i)
 	pass
+
 
 #region Command targets
 func set_mode(mode: Mode) -> String:

@@ -1,0 +1,13 @@
+
+[*]
+gdscript_formatter_format_on_save = true
+
+[addons/GDQuest_GDScript_formatter/**.gd]
+gdscript_formatter_format_on_save = true
+
+[*.gd]
+indent_style = tab
+indent_size = 4
+max_line_length = 100
+insert_final_newline = true
+trim_trailing_whitespace = true

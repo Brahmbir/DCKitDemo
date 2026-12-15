@@ -205,7 +205,7 @@ func _ready() -> void:
 				return DCResult.fail("Usage: exportAddonZip [version]")
 
 			if ctx.args_length() == 1:
-				var arg := (await ctx.arg(0)).text()
+				var arg := (await ctx.arg(0)).value_text()
 
 				var regex := RegEx.new()
 				regex.compile("^\\d+(?:\\.\\d+)*(?:-(?:alpha|beta|rc)(?:\\.\\d+)?)?$")
@@ -238,7 +238,7 @@ func _ready() -> void:
 			if err != OK:
 				return DCResult.fail("Failed to export addon (Error %d)." % err)
 
-			return DCResult.ok(
+			return DCResult.say(
 				"Addon exported successfully. Output: [i]%s[/i]"
 				% ProjectSettings.globalize_path(output_zip)
 			),
@@ -248,7 +248,7 @@ func _ready() -> void:
 			.Param
 			.new("version")
 			.describe("Addon version (e.g. '0.0.1', '0.9.0-rc.3' or '0.9.0-alpha').")
-			.suggest(
+			.completions(
 				func():
 					var current_version := _get_plugin_version()
 					var result: Array[String] = [current_version]

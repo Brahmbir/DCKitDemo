@@ -11,7 +11,6 @@ var time := 0.0
 
 var day_night_enabled := true
 
-var demo_ref: DemoCommands = null
 var _key_to_setting := { } # keycode -> config key
 
 @onready var directional_light: DirectionalLight3D = $DirectionalLight3D
@@ -21,13 +20,11 @@ var _key_to_setting := { } # keycode -> config key
 func _ready() -> void:
 	DCKit.console_visibility_changed.connect(_on_console_visibility_changed)
 
-	demo_ref = DemoCommands.register_all(DCKit)
-
 	for cmd: DCDefinition in _get_dckit_def():
 		DCKit.register_def(cmd)
 
 	var i := 0
-	for setting in ['mode', 'edge', 'is_mobile', 'font_size', 'space_size', 'logger_font_size']:
+	for setting in ['mode', 'edge', 'is_mobile', 'font_scale', 'space_scale', 'log_font_scale']:
 		if i >= FKEYS.size():
 			break
 		_key_to_setting[FKEYS[i]] = setting
@@ -60,7 +57,7 @@ func _input(event: InputEvent) -> void:
 	if setting.is_empty():
 		return
 	# Read the live value each press, so changes made elsewhere (F2, closing the window) don't drift.
-	var info = DCKit.get_ui_config().get(setting)
+	var info = DCKit.get_ui_schema().get(setting)
 	if info == null:
 		return
 

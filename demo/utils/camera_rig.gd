@@ -93,18 +93,21 @@ func yaw_basis() -> Basis:
 
 
 func _register_commands() -> void:
-	DCKit.register(
-		"toggle_free_cam",
-		func():
-			toggle_free_cam()
-			DCKit.hide_console()
-			return DCResult.ok("Free cam [b]%s[/b]." % ("on" if free_cam else "off")),
-		"Toggles the free-flying camera.",
+	DCKit.register_def(
+		DCDefinition.new(
+			"toggle_free_cam",
+			func():
+				toggle_free_cam()
+				DCKit.hide_console()
+				return DCResult.say("Free cam [b]%s[/b]." % ("on" if free_cam else "off")),
+			"Toggles the free-flying camera.",
+		)
 	)
 	DCKit.add_alias("toggle_free_cam", "tfc")
 
 	DCKit.register("set_free_cam", set_free_cam, "Enables or disables the free-flying camera.")
 	DCKit.add_alias("set_free_cam", "sfc")
+
 
 func _build() -> void:
 	_pitch = Node3D.new()

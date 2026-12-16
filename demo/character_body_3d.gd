@@ -77,11 +77,7 @@ func _register_commands() -> void:
 	_reg("player.warp", warp, "Teleport to a marker, 'random', or a Vector3.")
 	var warp_p := DCKit.get_param("player.warp", 0)
 	if warp_p:
-		warp_p.completions(
-			func():
-				print(_targets)
-				return _targets,
-		)
+		warp_p.completions(func(): return _targets)
 	_reg("player.mark", mark, "Drop a named marker at the player's position.")
 
 	_reg("player.unmark", unmark, "Remove a marker.")

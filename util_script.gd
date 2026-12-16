@@ -191,79 +191,154 @@ static func _parse_version(version_str: String) -> Dictionary:
 
 
 func _ready() -> void:
-	var export_addon_cmd := DCDefinition.new(
+	DCKit.register("exportAddonZip", export_addon_zip, "Exports a Godot addon as a ZIP archive.")
+	DCKit.merge_param(
 		"exportAddonZip",
-		func(ctx: DCContext) -> DCResult:
-			if not OS.has_feature("editor"):
-				return DCResult.fail(
-					"This command is only available when running from the Godot editor."
-				)
-
-			var plugin_version := _get_plugin_version()
-			var version := plugin_version
-			if ctx.args_length() > 1:
-				return DCResult.fail("Usage: exportAddonZip [version]")
-
-			if ctx.args_length() == 1:
-				var arg := (await ctx.arg(0)).value_text()
-
-				var regex := RegEx.new()
-				regex.compile("^\\d+(?:\\.\\d+)*(?:-(?:alpha|beta|rc)(?:\\.\\d+)?)?$")
-
-				if not regex.search(arg):
-					return DCResult.fail(
-						"Invalid version. Expected format: MAJOR.MINOR.PATCH[-alpha|-beta|-rc[.N]] "
-						+ "(e.g. 0.0.1, 0.0.1-alpha, 0.0.1-alpha.1, 0.0.1-rc.2)."
-					)
-
-				if _compare_versions(arg, plugin_version) > 0:
-					var err_config := _set_plugin_version(arg)
-					if err_config != OK:
-						return DCResult.fail("Couldn't update plugin.cfg.")
-
-					version = arg
-
-			var output_zip := "res://tmp/DCKit-v%s.zip" % version
-
-			var err := addon_export(
-				ADDON_PATH,
-				output_zip,
-				{
-					#"res://LICENSE": "addons/dc_kit/LICENSE",
-					#"res://README.md": "addons/dc_kit/README.md",
-					#"res://icon.svg": "addons/dc_kit/icon.svg",
-				},
-			)
-
-			if err != OK:
-				return DCResult.fail("Failed to export addon (Error %d)." % err)
-
-			return DCResult.say(
-				"Addon exported successfully. Output: [i]%s[/i]"
-				% ProjectSettings.globalize_path(output_zip)
-			),
-		"Exports a Godot addon as a ZIP archive.",
-		[
-			DCDefinition
-			.Param
-			.new("version")
-			.describe("Addon version (e.g. '0.0.1', '0.9.0-rc.3' or '0.9.0-alpha').")
-			.completions(
-				func():
-					var current_version := _get_plugin_version()
-					var result: Array[String] = [current_version]
-
-					const SUFFIX_ARRAY := ["alpha", "beta", "rc"]
-					for suffix in SUFFIX_ARRAY:
-						result.append("%s-%s" % [current_version, suffix])
-						result.append("%s-%s.1" % [current_version, suffix])
-						result.append("%s-%s.2" % [current_version, suffix])
-						result.append("%s-%s.3" % [current_version, suffix])
-
-					return result,
-			)
-		],
-		true,
+		0,
+		DCDefinition
+		.Param
+		.new("version")
+		.describe("Addon version (e.g. '0.0.1', '0.9.0-rc.3' or '0.9.0-alpha').")
+		.completions(_version_completions),
 	)
 
-	DCKit.register_def(export_addon_cmd)
+
+func export_addon_zip(version: String = "") -> Variant:
+	if not OS.has_feature("editor"):
+		return DCResult.fail("This command is only available when running from the Godot editor.")
+
+	var plugin_version := _get_plugin_version()
+	if not version.is_empty():
+		var regex := RegEx.create_from_string(
+			"^\\d+(?:\\.\\d+)*(?:-(?:alpha|beta|rc)(?:\\.\\d+)?)?$"
+		)
+		if not regex.search(version):
+			return DCResult.fail(
+				"Invalid version. Expected MAJOR.MINOR.PATCH[-alpha|-beta|-rc[.N]], e.g. 0.0.1-rc.2."
+			)
+		if _compare_versions(version, plugin_version) > 0:
+			if _set_plugin_version(version) != OK:
+				return DCResult.fail("Couldn't update plugin.cfg.")
+			plugin_version = version
+
+	var output_zip := "res://tmp/DCKit-v%s.zip" % plugin_version
+	var err := addon_export(ADDON_PATH, output_zip)
+	if err != OK:
+		return DCResult.fail("Failed to export addon (Error %d)." % err)
+	return DCResult.say(
+		"Addon exported successfully. Output: [i]%s[/i]"
+		% ProjectSettings.globalize_path(output_zip)
+	)
+
+
+func _version_completions() -> Callable:
+	var current := _get_plugin_version().split("-")[0] # e.g. "1.0.0"
+
+	# Static candidates based on the current plugin version
+	var static_out: Array[String] = [current]
+	for suffix in ["alpha", "beta", "rc"]:
+		static_out.append("%s-%s" % [current, suffix])
+		for n in range(1, 4):
+			static_out.append("%s-%s.%d" % [current, suffix, n])
+
+	return func(prefix: String, suffix: String) -> Array[String]:
+		# 1. Prefer static list when the prefix matches any of them
+		var filtered: Array[String] = []
+		for v in static_out:
+			if v.begins_with(prefix):
+				filtered.append(v)
+		if not filtered.is_empty():
+			return filtered
+
+		# 2. Generate candidates from the typed partial version
+		#    Handles cases like: "2", "2.", "1.2", "1.2.", "1.0.0-", "1.0.0-rc"
+		var candidates := _generate_partial_versions(prefix)
+		if not candidates.is_empty():
+			return candidates
+
+		# 3. Fallback
+		return static_out
+
+
+func _generate_partial_versions(prefix: String) -> Array[String]:
+	var result: Array[String] = []
+
+	# Strip trailing dots / hyphens for easier parsing, but keep the original intent
+	var clean := prefix.strip_edges()
+	if clean.is_empty():
+		return result
+
+	# Case A: pure major / major.minor / major.minor.patch (with optional trailing dot)
+	# Examples: "2", "2.", "1.2", "1.2.", "1.0.0"
+	var version_part := clean
+	var has_trailing_dot := version_part.ends_with(".")
+	if has_trailing_dot:
+		version_part = version_part.trim_suffix(".")
+
+	var parts := version_part.split(".")
+
+	# Only treat as a version number if every segment is a non-negative integer
+	var is_numeric := true
+	for p in parts:
+		if not p.is_valid_int() or int(p) < 0:
+			is_numeric = false
+			break
+
+	if is_numeric and parts.size() <= 3:
+		var major := parts[0] if parts.size() > 0 else "0"
+		var minor := parts[1] if parts.size() > 1 else "0"
+		var patch := parts[2] if parts.size() > 2 else "0"
+
+		# Build the base version string according to how much the user typed
+		var base: String
+		match parts.size():
+			1:
+				base = major + ".0.0"
+				# Also offer the next common minors
+				result.append(major + ".0.0")
+				result.append(major + ".1.0")
+				result.append(major + ".0.1")
+			2:
+				base = major + "." + minor + ".0"
+				result.append(base)
+				result.append(major + "." + minor + ".1")
+			3:
+				base = major + "." + minor + "." + patch
+				result.append(base)
+
+		# Pre-release variants of the base
+		for s in ["alpha", "beta", "rc"]:
+			result.append(base + "-" + s)
+			for n in range(1, 4):
+				result.append("%s-%s.%d" % [base, s, n])
+
+		return result
+
+	# Case B: version + pre-release suffix already started
+	# Examples: "1.0.0-", "1.0.0-rc", "1.0.0-beta."
+	if clean.contains("-"):
+		var split := clean.split("-", true, 1)
+		var ver := split[0]
+		var pre := split[1] if split.size() > 1 else ""
+
+		# Validate the version part
+		var ver_parts := ver.split(".")
+		var ver_ok := true
+		for p in ver_parts:
+			if not p.is_valid_int():
+				ver_ok = false
+				break
+		if not ver_ok or ver_parts.is_empty():
+			return result
+
+		# Suggest common pre-release tags that start with what the user typed
+		var tags := ["alpha", "beta", "rc"]
+		for tag in tags:
+			if tag.begins_with(pre) or pre.is_empty():
+				result.append(ver + "-" + tag)
+				for n in range(1, 4):
+					result.append("%s-%s.%d" % [ver, tag, n])
+
+		return result
+
+	return result

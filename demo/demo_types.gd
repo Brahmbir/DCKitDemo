@@ -32,6 +32,7 @@ func _ready() -> void:
 				"String",
 				"m, km or cm.",
 				func(r: DCResult) -> Variant:
+					@warning_ignore("incompatible_ternary")
 					return r.value_text() if UNITS.has(r.value_text()) else null,
 				"one of m, km, cm",
 			)

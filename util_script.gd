@@ -241,7 +241,7 @@ func _version_completions() -> Callable:
 		for n in range(1, 4):
 			static_out.append("%s-%s.%d" % [current, suffix, n])
 
-	return func(prefix: String, suffix: String) -> Array[String]:
+	return func(prefix: String, _suffix: String) -> Array[String]:
 		# 1. Prefer static list when the prefix matches any of them
 		var filtered: Array[String] = []
 		for v in static_out:

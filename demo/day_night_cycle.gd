@@ -29,32 +29,40 @@ var _registered: Array[String] = []
 
 
 func _ready() -> void:
-	_reg("time.get", get_status, "Shows the day/night cycle state.")
+	_reg("dn_cycle_time.get", get_status, "Shows the day/night cycle state.")
 
-	_reg("time.set", set_time, "Jumps to a time in the cycle.")
+	_reg("dn_cycle_time.set", set_time, "Jumps to a time in the cycle.")
 	DCKit.merge_param(
-		"time.set",
+		"dn_cycle_time.set",
 		0,
 		DCDefinition.Param.scalar("seconds").describe("Seconds into the cycle."),
 	)
-	DCKit.add_alias("time.set", "settime")
+	DCKit.add_alias("dn_cycle_time.set", "settime")
 
-	_reg("time.length", set_day_length, "Sets the length of a full day.")
+	_reg("dn_cycle_time.length", set_day_length, "Sets the length of a full day.")
 	DCKit.merge_param(
-		"time.length",
+		"dn_cycle_time.length",
 		0,
 		DCDefinition.Param.scalar("seconds").describe("Length of one day."),
 	)
 
-	_reg("time.pause", pause_cycle, "Pauses or resumes the cycle. Without an argument it toggles.")
-	DCKit.merge_param("time.pause", 0, DCDefinition.Param.new("paused", [true, false]))
+	_reg(
+		"dn_cycle_time.pause",
+		pause_cycle,
+		"Pauses or resumes the cycle. Without an argument it toggles.",
+	)
+	DCKit.merge_param(
+		"dn_cycle_time.pause",
+		0,
+		DCDefinition.Param.new("paused", [true, false, Vector2(1, 1)]),
+	)
 
-	_reg("time.preset", apply_preset, "Jumps to a named time of day.") # the enum gives the completions
+	_reg("dn_cycle_time.preset", apply_preset, "Jumps to a named time of day.") # the enum gives the completions
 	_apply_sun(1.0)
 
 
 func _reg(cmd: String, fn: Callable, desc := "") -> void:
-	if DCKit.register(cmd, fn, desc):
+	if DCKit.register_method(cmd, fn, desc):
 		_registered.append(cmd)
 
 
@@ -66,6 +74,15 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	if not running or sun == null:
 		return
+
+	if not is_finite(time):
+		DCKit.log_warn("Day/night time became non-finite. Resetting to 0.")
+		time = 0.0
+
+	if not is_finite(day_length) or day_length <= 0.0:
+		DCKit.log_warn("Invalid day length. Resetting to 60 seconds.")
+		day_length = 60.0
+
 	time += delta
 	_apply_sun(1.0 - exp(-2.0 * delta))
 
@@ -81,16 +98,25 @@ func get_status() -> Dictionary:
 
 
 func set_time(seconds: float) -> String:
+	if not is_finite(seconds):
+		DCKit.log_warn("Invalid time received (%s). Resetting to 0." % seconds)
+		seconds = 0.0
+
 	time = seconds
 	_apply_sun(1.0)
 	return "Time set to %.2f s." % time
 
 
-func set_day_length(seconds: float) -> Variant:
-	if seconds <= 0.0:
-		return DCResult.fail("Day length must be greater than zero.")
-	time *= seconds / day_length # keep the sun where it is
+func set_day_length(seconds: float = 60.0) -> String:
+	if not is_finite(seconds):
+		DCKit.log_warn("Invalid day length (%s). Using 60 seconds." % seconds)
+		seconds = 60.0
+
+	seconds = maxf(seconds, 1.0)
+
+	time *= seconds / day_length
 	day_length = seconds
+
 	return "Day length set to %.0f s." % seconds
 
 

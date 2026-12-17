@@ -191,7 +191,11 @@ static func _parse_version(version_str: String) -> Dictionary:
 
 
 func _ready() -> void:
-	DCKit.register("exportAddonZip", export_addon_zip, "Exports a Godot addon as a ZIP archive.")
+	DCKit.register_method(
+		"exportAddonZip",
+		export_addon_zip,
+		"Exports a Godot addon as a ZIP archive.",
+	)
 	DCKit.merge_param(
 		"exportAddonZip",
 		0,

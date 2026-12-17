@@ -55,7 +55,7 @@ func _warp_to_marker(marker_name: String) -> void:
 
 #region Console commands
 func _reg(cmd: String, fn: Callable, desc := "") -> void:
-	if DCKit.register(cmd, fn, desc):
+	if DCKit.register_method(cmd, fn, desc):
 		_registered.append(cmd)
 
 

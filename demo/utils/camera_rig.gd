@@ -93,7 +93,7 @@ func yaw_basis() -> Basis:
 
 
 func _register_commands() -> void:
-	DCKit.register_def(
+	DCKit.register_definition(
 		DCDefinition.new(
 			"toggle_free_cam",
 			func():
@@ -105,7 +105,11 @@ func _register_commands() -> void:
 	)
 	DCKit.add_alias("toggle_free_cam", "tfc")
 
-	DCKit.register("set_free_cam", set_free_cam, "Enables or disables the free-flying camera.")
+	DCKit.register_method(
+		"set_free_cam",
+		set_free_cam,
+		"Enables or disables the free-flying camera.",
+	)
 	DCKit.add_alias("set_free_cam", "sfc")
 
 

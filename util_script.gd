@@ -196,15 +196,11 @@ func _ready() -> void:
 		export_addon_zip,
 		"Exports a Godot addon as a ZIP archive.",
 	)
-	DCKit.merge_param(
-		"exportAddonZip",
-		0,
-		DCDefinition
-		.Param
-		.new("version")
-		.describe("Addon version (e.g. '0.0.1', '0.9.0-rc.3' or '0.9.0-alpha').")
-		.completions(_version_completions),
-	)
+	var param = DCKit.get_param("exportAddonZip", 0)
+	if param:
+		param.describe("Addon version (e.g. '0.0.1', '0.9.0-rc.3' or '0.9.0-alpha').")
+		param.name = "version"
+		param.completions(_version_completions)
 
 
 func export_addon_zip(version: String = "") -> Variant:

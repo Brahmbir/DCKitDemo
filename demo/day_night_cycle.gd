@@ -29,34 +29,29 @@ var _registered: Array[String] = []
 
 
 func _ready() -> void:
+	var param: DCDefinition.Param
+
 	_reg("dn_cycle_time.get", get_status, "Shows the day/night cycle state.")
 
 	_reg("dn_cycle_time.set", set_time, "Jumps to a time in the cycle.")
-	DCKit.merge_param(
-		"dn_cycle_time.set",
-		0,
-		DCDefinition.Param.scalar("seconds").describe("Seconds into the cycle."),
-	)
 	DCKit.add_alias("dn_cycle_time.set", "settime")
+	param = DCKit.get_param("dn_cycle_time.set", 0)
+	if param:
+		param.description = "Seconds into the cycle."
 
 	_reg("dn_cycle_time.length", set_day_length, "Sets the length of a full day.")
-	DCKit.merge_param(
-		"dn_cycle_time.length",
-		0,
-		DCDefinition.Param.scalar("seconds").describe("Length of one day."),
-	)
+	param = DCKit.get_param("dn_cycle_time.length", 0)
+	if param:
+		param.description = "Length of one day."
 
 	_reg(
 		"dn_cycle_time.pause",
 		pause_cycle,
 		"Pauses or resumes the cycle. Without an argument it toggles.",
 	)
-	DCKit.merge_param(
-		"dn_cycle_time.pause",
-		0,
-		DCDefinition.Param.new("paused", [true, false, Vector2(1, 1)]),
-	)
-
+	DCKit.get_param("dn_cycle_time.pause", 0)
+	if param:
+		param.completions([true, false])
 	_reg("dn_cycle_time.preset", apply_preset, "Jumps to a named time of day.") # the enum gives the completions
 	_apply_sun(1.0)
 

@@ -60,7 +60,7 @@ var _registered: Array[String] = []
 
 func _ready() -> void:
 	_reg("ui.preset", apply_preset, "Applies a colour preset to the console.")
-	DCKit.merge_param(
+	DCKit.set_param(
 		"ui.preset",
 		0,
 		DCDefinition.Param.new("name").completions(PRESETS.keys()).describe("Preset name."),
@@ -70,14 +70,9 @@ func _ready() -> void:
 	_reg("ui.accent", set_accent, "Sets the brand colour, e.g. ui.accent Color(\"ff7a59\").")
 
 	_reg("ui.opacity", set_opacity, "Console background opacity.")
-	DCKit.merge_param(
-		"ui.opacity",
-		0,
-		DCDefinition.Param.scalar("percent").describe("0 = clear, 100 = solid."),
-	)
+	DCKit.get_param("ui.opacity", 0).describe("0 = clear, 100 = solid.")
 
 	_reg("ui.font", set_font_scale, "Scales the console font.")
-	DCKit.merge_param("ui.font", 0, DCDefinition.Param.scalar("scale"))
 
 	_reg("ui.dock", set_dock, "Docks the console or opens it as a window on an edge.")
 	_reg("ui.get", get_settings, "Prints every UI setting.")

@@ -63,7 +63,7 @@ func _ready() -> void:
 	DCKit.merge_param(
 		"ui.preset",
 		0,
-		DCDefinition.Param.new("name").enum_of(PRESETS.keys()).describe("Preset name."),
+		DCDefinition.Param.new("name").completions(PRESETS.keys()).describe("Preset name."),
 	)
 
 	_reg("ui.theme", set_theme, "Dark, light or system theme.")
@@ -73,11 +73,11 @@ func _ready() -> void:
 	DCKit.merge_param(
 		"ui.opacity",
 		0,
-		DCDefinition.Param.scalar("percent").describe("0 = clear, 100 = solid.").limit(0, 100),
+		DCDefinition.Param.scalar("percent").describe("0 = clear, 100 = solid."),
 	)
 
 	_reg("ui.font", set_font_scale, "Scales the console font.")
-	DCKit.merge_param("ui.font", 0, DCDefinition.Param.scalar("scale").limit(0.5, 3.0))
+	DCKit.merge_param("ui.font", 0, DCDefinition.Param.scalar("scale"))
 
 	_reg("ui.dock", set_dock, "Docks the console or opens it as a window on an edge.")
 	_reg("ui.get", get_settings, "Prints every UI setting.")

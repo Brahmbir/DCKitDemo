@@ -74,10 +74,17 @@ func _register_commands() -> void:
 
 	_reg("player.hpbar", set_hp_bar, "Show or hide the HP bar.")
 
-	_reg("player.warp", warp, "Teleport to a marker, 'random', or a Vector3.")
-	var warp_p := DCKit.get_param("player.warp", 0)
-	if warp_p:
-		warp_p.completions(func(): return _targets)
+	_reg("player.warp", warp, "Teleport to a Vector3.")
+	_reg("player.warp_to_marker", _warp_to_marker, "Teleport to a Marker.")
+	DCKit.merge_param(
+		"player.warp_to_marker",
+		0,
+		DCDefinition.Param.new("marker_name").completions(
+			func():
+				return _targets.keys(),
+		),
+	)
+
 	_reg("player.mark", mark, "Drop a named marker at the player's position.")
 
 	_reg("player.unmark", unmark, "Remove a marker.")

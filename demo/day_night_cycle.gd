@@ -35,7 +35,7 @@ func _ready() -> void:
 	DCKit.merge_param(
 		"time.set",
 		0,
-		DCDefinition.Param.scalar("seconds").describe("Seconds into the cycle.").limit(0.0),
+		DCDefinition.Param.scalar("seconds").describe("Seconds into the cycle."),
 	)
 	DCKit.add_alias("time.set", "settime")
 
@@ -43,7 +43,7 @@ func _ready() -> void:
 	DCKit.merge_param(
 		"time.length",
 		0,
-		DCDefinition.Param.scalar("seconds").describe("Length of one day.").limit(1.0, 3600.0),
+		DCDefinition.Param.scalar("seconds").describe("Length of one day."),
 	)
 
 	_reg("time.pause", pause_cycle, "Pauses or resumes the cycle. Without an argument it toggles.")
